@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Prayer Times for Auckland</title>
+  <meta name="theme-color" content="#0f1724" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Prayer Times" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <style>
     :root {
@@ -179,6 +186,21 @@
       font-size: 1.1em;
     }
 
+    /* Install button styling */
+    .install-button {
+      display: none;
+      align-self: center;
+      margin: 0 0 20px;
+      padding: 11px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      background: var(--accent);
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     /* Responsive design */
     @media (max-width: 768px) {
       body {
@@ -238,6 +260,7 @@
 <body>
   <div class="container">
     <h1>Prayer Times — Auckland</h1>
+    <button id="install-button" class="install-button" type="button">Install app</button>
     <div class="current-prayer" id="current-prayer-display">
       Loading current prayer...
     </div>
@@ -411,7 +434,36 @@
         );
       });
   });
-</script>
+
+  let deferredInstallPrompt;
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    const installButton = document.getElementById("install-button");
+    installButton.style.display = "inline-flex";
+  });
+
+  document.getElementById("install-button").addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    document.getElementById("install-button").style.display = "none";
+  });
+
+  window.addEventListener("appinstalled", () => {
+    document.getElementById("install-button").style.display = "none";
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js").catch((error) => {
+        console.error("Service worker registration failed:", error);
+      });
+    });
+  }
+  </script>
   </div>
 </body>
 </html>
