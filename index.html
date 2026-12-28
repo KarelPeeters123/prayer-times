@@ -281,88 +281,47 @@
       transform: translateX(-50%);
     }
 
-    .timeline-marker-label {
+    .tide-marker {
+      position: absolute;
+      bottom: -10px;
+      z-index: 4;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid #0f1724;
+      transform: translateX(-50%);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    }
+
+    .tide-marker-high {
+      background: #60a5fa;
+    }
+
+    .tide-marker-low {
+      background: #34d399;
+    }
+
+    .tide-marker-label {
       position: absolute;
       left: 50%;
-      top: -24px;
+      bottom: 18px;
       transform: translateX(-50%);
-      padding: 3px 7px;
-      border-radius: 999px;
-      background: #fff;
+      padding: 2px 5px;
+      border-radius: 6px;
       color: #0f1724;
       font-family: 'Courier New', monospace;
-      font-size: 0.72em;
-      font-weight: 800;
+      font-size: 0.68em;
+      font-weight: 900;
+      line-height: 1.2;
       white-space: nowrap;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
     }
 
-    .timeline-endpoints {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 9px;
-      color: var(--muted);
-      font-family: 'Courier New', monospace;
-      font-size: 0.82em;
-      font-weight: 700;
+    .tide-marker-high .tide-marker-label {
+      background: #93c5fd;
     }
 
-    /* Tide table styles */
-    .tide-section {
-      margin-top: 30px;
-      padding: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.04);
-      border-radius: 14px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
-    }
-
-    .tide-heading {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .tide-heading h2 {
-      font-size: 1.1em;
-    }
-
-    .tide-source {
-      color: var(--muted);
-      font-size: 0.78em;
-    }
-
-    .tide-source a {
-      color: #93c5fd;
-    }
-
-    .tide-table {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-    }
-
-    .tide-table th,
-    .tide-table td {
-      padding: 12px 14px;
-    }
-
-    .tide-table th {
-      color: var(--muted);
-      font-size: 0.78em;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .tide-type-high {
-      color: #93c5fd;
-      font-weight: 700;
-    }
-
-    .tide-type-low {
-      color: #6ee7b7;
-      font-weight: 700;
+    .tide-marker-low .tide-marker-label {
+      background: #6ee7b7;
     }
 
     /* Responsive design */
@@ -742,6 +701,31 @@
           <td>${tide.height}</td>
         `;
         tbody.appendChild(row);
+      });
+
+      const timelineTrack = document.getElementById("prayer-timeline-track");
+      timelineTrack.querySelectorAll(".tide-marker").forEach((element) => element.remove());
+
+      tides.forEach((tide) => {
+        const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(tide.time);
+        if (!match) return;
+
+        const minutes = Number(match[1]) * 60 + Number(match[2]);
+        const percentage = (minutes / 1440) * 100;
+        const tideType = tide.type.toLowerCase();
+        if (!["high", "low"].includes(tideType)) return;
+
+        const marker = document.createElement("div");
+        marker.className = `tide-marker tide-marker-${tideType}`;
+        marker.style.left = `${percentage}%`;
+        marker.title = `${tide.type} tide: ${tide.time} · ${tide.height}`;
+
+        const label = document.createElement("span");
+        label.className = "tide-marker-label";
+        label.textContent = `${tideType === "high" ? "H" : "L"} ${tide.time}`;
+        marker.appendChild(label);
+
+        timelineTrack.insertBefore(marker, document.getElementById("timeline-marker"));
       });
     }
 
