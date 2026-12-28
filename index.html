@@ -291,6 +291,7 @@
       border: 2px solid #0f1724;
       transform: translateX(-50%);
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
     }
 
     .tide-marker-high {
@@ -314,6 +315,16 @@
       font-weight: 900;
       line-height: 1.2;
       white-space: nowrap;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.15s ease, visibility 0.15s ease;
+    }
+
+    .tide-marker:hover .tide-marker-label,
+    .tide-marker:focus-visible .tide-marker-label {
+      opacity: 1;
+      visibility: visible;
     }
 
     .tide-marker-high .tide-marker-label {
@@ -714,6 +725,8 @@
         marker.className = `tide-marker tide-marker-${tideType}`;
         marker.style.left = `${percentage}%`;
         marker.title = `${tide.type} tide: ${tide.time} · ${tide.height}`;
+        marker.tabIndex = 0;
+        marker.setAttribute("aria-label", `${tide.type} tide at ${tide.time}, ${tide.height}`);
 
         const label = document.createElement("span");
         label.className = "tide-marker-label";
