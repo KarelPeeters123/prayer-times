@@ -201,6 +201,112 @@
       cursor: pointer;
     }
 
+    /* Segmented 24-hour prayer timeline styles */
+    .prayer-timeline {
+      margin-top: 20px;
+      padding: 16px;
+    }
+
+    .timeline-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .timeline-heading h2 {
+      font-size: 1em;
+      font-weight: 700;
+    }
+
+    .timeline-current-time {
+      color: #fbbf24;
+      font-family: 'Courier New', monospace;
+      font-size: 1em;
+      font-weight: 700;
+    }
+
+    .timeline-track {
+      position: relative;
+      height: 38px;
+      display: flex;
+      overflow: visible;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    .timeline-segment {
+      position: relative;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid rgba(15, 23, 36, 0.55);
+      color: #fff;
+      font-size: 0.58em;
+      font-weight: 800;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .timeline-segment:first-child {
+      border-radius: 999px 0 0 999px;
+    }
+
+    .timeline-segment:last-child {
+      border-right: 0;
+      border-radius: 0 999px 999px 0;
+    }
+
+    .segment-night { background: #374151; }
+    .segment-none { background: #64748b; }
+    .segment-fajr { background: #2563eb; }
+    .segment-dhuhr { background: #d97706; }
+    .segment-asr { background: #7c3aed; }
+    .segment-maghrib { background: #dc2626; }
+    .segment-isha { background: #1e3a8a; }
+
+    .timeline-marker {
+      position: absolute;
+      top: -8px;
+      bottom: -8px;
+      width: 3px;
+      z-index: 3;
+      border-radius: 3px;
+      background: #fff;
+      box-shadow: 0 0 0 2px #0f1724, 0 0 12px rgba(255, 255, 255, 0.9);
+      transform: translateX(-50%);
+    }
+
+    .timeline-marker-label {
+      position: absolute;
+      left: 50%;
+      top: -24px;
+      transform: translateX(-50%);
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: #fff;
+      color: #0f1724;
+      font-family: 'Courier New', monospace;
+      font-size: 0.72em;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .timeline-endpoints {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 9px;
+      color: var(--muted);
+      font-family: 'Courier New', monospace;
+      font-size: 0.82em;
+      font-weight: 700;
+    }
+
     /* Responsive design */
     @media (max-width: 768px) {
       body {
@@ -279,6 +385,22 @@
       </tbody>
     </table>
 
+    <section class="prayer-timeline" aria-label="24-hour prayer period timeline">
+      <div class="timeline-heading">
+        <h2>Today's prayer periods</h2>
+        <span class="timeline-current-time" id="timeline-current-time">00:00:00</span>
+      </div>
+      <div class="timeline-track" id="prayer-timeline-track" aria-label="Prayer periods from 00:00 to 23:59">
+        <div class="timeline-marker" id="timeline-marker">
+          <span class="timeline-marker-label" id="timeline-marker-label">00:00</span>
+        </div>
+      </div>
+      <div class="timeline-endpoints" aria-hidden="true">
+        <span>00:00</span>
+        <span>23:59</span>
+      </div>
+    </section>
+
   <script>
   $(document).ready(function () {
     function getTimeDifference(date1, date2) {
@@ -320,6 +442,78 @@
 
           // Sort by time
           prayerTimes.sort((a, b) => a.prayerTime - b.prayerTime);
+
+          const timelineTrack = document.getElementById("prayer-timeline-track");
+          const timelineMarker = document.getElementById("timeline-marker");
+          const timelineMarkerLabel = document.getElementById("timeline-marker-label");
+          const timelineCurrentTime = document.getElementById("timeline-current-time");
+
+          function renderPrayerTimeline() {
+            const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+            const dayEnd = new Date(dayStart);
+            dayEnd.setDate(dayEnd.getDate() + 1);
+
+            const boundaries = {
+              Fajr: prayerTimes.find((item) => item.prayerName === "Fajr")?.prayerTime,
+              Sunrise: prayerTimes.find((item) => item.prayerName === "Sunrise")?.prayerTime,
+              Dhuhr: prayerTimes.find((item) => item.prayerName === "Dhuhr")?.prayerTime,
+              Asr: prayerTimes.find((item) => item.prayerName === "Asr")?.prayerTime,
+              Maghrib: prayerTimes.find((item) => item.prayerName === "Maghrib")?.prayerTime,
+              Isha: prayerTimes.find((item) => item.prayerName === "Isha")?.prayerTime
+            };
+
+            const segments = [
+              { label: "Isha", className: "segment-isha", start: dayStart, end: boundaries.Fajr || dayEnd },
+              { label: "Fajr", className: "segment-fajr", start: boundaries.Fajr || dayStart, end: boundaries.Sunrise || boundaries.Dhuhr || dayEnd },
+              { label: "No prayer", className: "segment-none", start: boundaries.Sunrise || boundaries.Fajr || dayStart, end: boundaries.Dhuhr || boundaries.Asr || dayEnd },
+              { label: "Dhuhr", className: "segment-dhuhr", start: boundaries.Dhuhr || boundaries.Sunrise || dayStart, end: boundaries.Asr || boundaries.Maghrib || dayEnd },
+              { label: "Asr", className: "segment-asr", start: boundaries.Asr || boundaries.Dhuhr || dayStart, end: boundaries.Maghrib || boundaries.Isha || dayEnd },
+              { label: "Maghrib", className: "segment-maghrib", start: boundaries.Maghrib || boundaries.Asr || dayStart, end: boundaries.Isha || dayEnd },
+              { label: "Isha", className: "segment-isha", start: boundaries.Isha || boundaries.Maghrib || dayStart, end: dayEnd }
+            ].filter((segment) => segment.end > segment.start);
+
+            let cursor = dayStart;
+            const validSegments = [];
+            segments.forEach((segment) => {
+              const start = segment.start < cursor ? cursor : segment.start;
+              const end = segment.end;
+              if (end > start) {
+                validSegments.push({ ...segment, start, end });
+                cursor = end;
+              }
+            });
+
+            timelineTrack.querySelectorAll(".timeline-segment").forEach((element) => element.remove());
+            const totalDuration = dayEnd - dayStart;
+
+            validSegments.forEach((segment) => {
+              const element = document.createElement("div");
+              const width = ((segment.end - segment.start) / totalDuration) * 100;
+              element.className = `timeline-segment ${segment.className}`;
+              element.style.width = `${width}%`;
+              element.title = `${segment.label}: ${segment.start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}–${segment.end.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+              element.textContent = segment.label;
+              timelineTrack.insertBefore(element, timelineMarker);
+            });
+
+            updatePrayerTimeline();
+          }
+
+          function updatePrayerTimeline() {
+            const now = new Date();
+            const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+            const dayEnd = new Date(dayStart);
+            dayEnd.setDate(dayEnd.getDate() + 1);
+            const percentage = Math.max(0, Math.min(100, ((now - dayStart) / (dayEnd - dayStart)) * 100));
+
+            timelineMarker.style.left = `${percentage}%`;
+            const timeText = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
+            const markerText = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+            timelineMarkerLabel.textContent = markerText;
+            timelineCurrentTime.textContent = timeText;
+          }
+
+          renderPrayerTimeline();
 
           // Determine current prayer
           let currentPrayerIndex = -1;
@@ -390,8 +584,8 @@
               currentPrayerName = prayerTimes[prayerTimes.length - 1].prayerName === 'Sunrise' ? 'no prayer' : prayerTimes[prayerTimes.length - 1].prayerName;
               nextPrayerName = (prayerTimes[0].prayerName === 'Sunrise' ? 'no prayer' : prayerTimes[0].prayerName) + " (tomorrow)";
             } else if (currentPrayerIndex === -1) {
-              // Before first prayer of the day
-              currentPrayerName = "Before " + (prayerTimes[0].prayerName === 'Sunrise' ? 'no prayer' : prayerTimes[0].prayerName);
+              // Before Fajr, the active period is Isha until Fajr begins.
+              currentPrayerName = "Isha";
               nextPrayerName = prayerTimes[0].prayerName === 'Sunrise' ? 'no prayer' : prayerTimes[0].prayerName;
             }
 
@@ -419,6 +613,7 @@
             
             // Update current prayer display
             updateCurrentPrayerDisplay();
+            updatePrayerTimeline();
           }, 1000);
         } else {
           console.error("Unexpected response format:", response);
