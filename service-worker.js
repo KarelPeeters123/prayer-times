@@ -1,4 +1,4 @@
-const CACHE_NAME = "prayer-times-v1";
+const CACHE_NAME = "prayer-times-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -10,7 +10,8 @@ const APP_SHELL = [
   "./prayer-guides/dhuhr.html",
   "./prayer-guides/asr.html",
   "./prayer-guides/maghrib.html",
-  "./prayer-guides/isha.html"
+  "./prayer-guides/isha.html",
+  "./cornwallis-tides.json"
 ];
 
 self.addEventListener("install", (event) => {

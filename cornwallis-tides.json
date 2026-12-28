@@ -1,0 +1,34 @@
+{
+  "location": "Cornwallis",
+  "source": "MetOcean Solutions / MetService",
+  "sourceUrl": "https://www.metservice.com/marine/regions/west-auckland/tides/locations/cornwallis",
+  "days": [
+    {
+      "date": "2026-12-28",
+      "tides": [
+        { "type": "High", "time": "02:14", "height": "3.6 m" },
+        { "type": "Low", "time": "08:15", "height": "0.6 m" },
+        { "type": "High", "time": "14:36", "height": "3.7 m" },
+        { "type": "Low", "time": "20:47", "height": "0.7 m" }
+      ]
+    },
+    {
+      "date": "2026-12-29",
+      "tides": [
+        { "type": "High", "time": "03:02", "height": "3.5 m" },
+        { "type": "Low", "time": "09:03", "height": "0.8 m" },
+        { "type": "High", "time": "15:24", "height": "3.6 m" },
+        { "type": "Low", "time": "21:36", "height": "0.8 m" }
+      ]
+    },
+    {
+      "date": "2026-12-30",
+      "tides": [
+        { "type": "High", "time": "03:52", "height": "3.3 m" },
+        { "type": "Low", "time": "09:52", "height": "0.9 m" },
+        { "type": "High", "time": "16:14", "height": "3.4 m" },
+        { "type": "Low", "time": "22:27", "height": "0.9 m" }
+      ]
+    }
+  ]
+}

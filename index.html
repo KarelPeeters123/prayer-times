@@ -307,6 +307,64 @@
       font-weight: 700;
     }
 
+    /* Tide table styles */
+    .tide-section {
+      margin-top: 30px;
+      padding: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+    }
+
+    .tide-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .tide-heading h2 {
+      font-size: 1.1em;
+    }
+
+    .tide-source {
+      color: var(--muted);
+      font-size: 0.78em;
+    }
+
+    .tide-source a {
+      color: #93c5fd;
+    }
+
+    .tide-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .tide-table th,
+    .tide-table td {
+      padding: 12px 14px;
+    }
+
+    .tide-table th {
+      color: var(--muted);
+      font-size: 0.78em;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .tide-type-high {
+      color: #93c5fd;
+      font-weight: 700;
+    }
+
+    .tide-type-low {
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+
     /* Responsive design */
     @media (max-width: 768px) {
       body {
@@ -399,6 +457,28 @@
         <span>00:00</span>
         <span>23:59</span>
       </div>
+    </section>
+
+    <section class="tide-section" aria-labelledby="tide-heading">
+      <div class="tide-heading">
+        <h2 id="tide-heading">Cornwallis Beach tides</h2>
+        <span class="tide-source">
+          <span id="tide-date">Today</span> ·
+          <a href="https://www.metservice.com/marine/regions/west-auckland/tides/locations/cornwallis" target="_blank" rel="noopener">MetService</a>
+        </span>
+      </div>
+      <table class="tide-table">
+        <thead>
+          <tr>
+            <th scope="col">Tide</th>
+            <th scope="col">Time</th>
+            <th scope="col">Height</th>
+          </tr>
+        </thead>
+        <tbody id="cornwallis-tide-body">
+          <tr><td colspan="3" class="loading">Loading tides</td></tr>
+        </tbody>
+      </table>
     </section>
 
   <script>
@@ -628,6 +708,106 @@
           `<tr><td colspan="3" style="text-align: center; color: #dc3545;">Error fetching prayer times. Please try again later.</td></tr>`
         );
       });
+
+    const metServiceTideUrl = "https://www.metservice.com/publicData/webdata/marine/regions/west-auckland/tides/locations/cornwallis";
+
+    function formatCurrentTideDate(date) {
+      return date.toLocaleDateString("en-NZ", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+    }
+
+    function renderTides(tides, date = new Date()) {
+      const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      const tideDate = document.getElementById("tide-date");
+      tideDate.textContent = formatCurrentTideDate(date);
+
+      const tbody = document.getElementById("cornwallis-tide-body");
+      tbody.innerHTML = "";
+
+      if (!tides.length) {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: var(--muted);">No tide times available for today</td></tr>';
+        return;
+      }
+
+      tides.forEach((tide) => {
+        const type = String(tide.type).toLowerCase();
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td class="tide-type-${type}">${tide.type}</td>
+          <td>${tide.time}</td>
+          <td>${tide.height}</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function findTidesInMetServiceLayout(layout, dateKey) {
+      let timetable;
+
+      function walk(value) {
+        if (!value || timetable) return;
+        if (Array.isArray(value)) {
+          value.forEach(walk);
+          return;
+        }
+        if (typeof value !== "object") return;
+
+        if (value.name === "tides-timetable" && Array.isArray(value.data)) {
+          timetable = value.data.find((day) => String(day.day).startsWith(dateKey));
+        }
+        Object.values(value).forEach(walk);
+      }
+
+      walk(layout);
+      if (!timetable) return null;
+
+      return timetable.tideData.map((tide) => ({
+        type: tide.type[0] + tide.type.slice(1).toLowerCase(),
+        time: tide.time,
+        height: `${tide.height} m`
+      }));
+    }
+
+    async function loadTides() {
+      const now = new Date();
+      const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+      try {
+        const response = await fetch(metServiceTideUrl, { mode: "cors" });
+        if (response.ok) {
+          const data = await response.json();
+          const tides = findTidesInMetServiceLayout(data.layout, dateKey);
+          if (tides) {
+            renderTides(tides, now);
+            return;
+          }
+        }
+      } catch (error) {
+        console.info("MetService tide endpoint unavailable to the browser; using the bundled snapshot.", error);
+      }
+
+      try {
+        const response = await fetch("./cornwallis-tides.json", { cache: "no-cache" });
+        if (!response.ok) throw new Error(`Snapshot returned ${response.status}`);
+        const snapshot = await response.json();
+        const day = snapshot.days.find((item) => item.date === dateKey);
+        if (day) {
+          renderTides(day.tides, now);
+        } else {
+          renderTides([], now);
+        }
+      } catch (error) {
+        console.error("Unable to load Cornwallis tide data:", error);
+        document.getElementById("tide-date").textContent = "Unavailable";
+        document.getElementById("cornwallis-tide-body").innerHTML = '<tr><td colspan="3" style="text-align: center; color: #dc3545;">Unable to load tide times</td></tr>';
+      }
+    }
+
+    loadTides();
   });
 
   let deferredInstallPrompt;
