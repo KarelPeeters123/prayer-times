@@ -335,6 +335,32 @@
       background: #6ee7b7;
     }
 
+    .timeline-marker-label {
+      position: absolute;
+      left: 50%;
+      top: -24px;
+      transform: translateX(-50%);
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: #fff;
+      color: #0f1724;
+      font-family: 'Courier New', monospace;
+      font-size: 0.72em;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .timeline-endpoints {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 9px;
+      color: var(--muted);
+      font-family: 'Courier New', monospace;
+      font-size: 0.82em;
+      font-weight: 700;
+    }
+
     /* Responsive design */
     @media (max-width: 768px) {
       body {
@@ -420,7 +446,12 @@
       </div>
       <div class="timeline-track" id="prayer-timeline-track" aria-label="Prayer periods from 00:00 to 23:59">
         <div class="timeline-marker" id="timeline-marker">
+          <span class="timeline-marker-label" id="timeline-marker-label">00:00</span>
         </div>
+      </div>
+      <div class="timeline-endpoints" aria-hidden="true">
+        <span>00:00</span>
+        <span>23:59</span>
       </div>
     </section>
 
@@ -554,8 +585,8 @@
             timelineMarker.style.left = `${percentage}%`;
             const timeText = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
             const markerText = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-            timelineMarkerLabel.textContent = markerText;
-            timelineCurrentTime.textContent = timeText;
+            if (timelineMarkerLabel) timelineMarkerLabel.textContent = markerText;
+            if (timelineCurrentTime) timelineCurrentTime.textContent = timeText;
           }
 
           renderPrayerTimeline();
