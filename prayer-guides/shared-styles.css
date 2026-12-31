@@ -201,6 +201,25 @@ h1 {
   color: #e6eef8;
 }
 
+.guide-rendered .spoken {
+  color: #fbbf24;
+  font-size: 1.25em;
+  font-weight: 700;
+  line-height: 1.7;
+  margin: 16px 0;
+}
+
+.guide-rendered .action {
+  color: #9aa4b2;
+  font-size: 1.05em;
+  line-height: 1.7;
+  margin: 12px 0;
+}
+
+.guide-rendered .step-description {
+  line-height: 1.7;
+}
+
 /* Responsive design */
 @media (max-width: 768px) {
   body {
